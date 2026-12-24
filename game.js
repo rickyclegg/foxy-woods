@@ -1,6 +1,7 @@
-import {woodland} from './woods.js?v=6'
-import {spider,webLog} from './haunted.js?v=6'
-import {bird,fairy} from './flyers.js?v=6'
+import {reindeer,santa} from './christmas.js?v=7'
+import {woodland} from './woods.js?v=7'
+import {spider,webLog} from './haunted.js?v=7'
+import {bird,fairy} from './flyers.js?v=7'
 const $=s=>document.querySelector(s)
 const canvas=$('canvas'), ctx=canvas.getContext('2d')
 const [fox,tree,log]=await Promise.all(['fox','tree','log'].map(async name=>{
@@ -10,8 +11,8 @@ const [fox,tree,log]=await Promise.all(['fox','tree','log'].map(async name=>{
   return img
 }))
 const sin=Math.sin, PI=Math.PI
-const levels=['Sunny Glade','Golden Autumn','Frosty Pines','Haunted Woods','Firefly Woods']
-const lengths=[320,370,410,450,490]
+const levels=['Sunny Glade','Golden Autumn','Frosty Pines','Haunted Woods','Firefly Woods','Christmas Woods']
+const lengths=[320,370,410,450,490,530]
 const appleFractions=[.18,.46,.74]
 const unitsPerMetre=90
 let stageStart=0,stageEnd=0,stageTime=0,fastest=Infinity
@@ -35,13 +36,13 @@ window.addEventListener('resize',()=>{
   pending=setTimeout(resize,100)
 })
 let state='ready',lives=3,distance=0,elapsed=0,time=0,jump=0,duck=0,hit=0,phase=0
-const baseSpeeds=[445,525,595,655,710]
+const baseSpeeds=[445,525,595,655,710,770]
 let stageApples=0,applePositions=[],apples=0,boost=0
 const boostLabel=$('#boost')
 let obstacles=[],next=0,logsLeft=0,best=0
 try{
   best=Number(localStorage.getItem('foxy-distance-v6'))||0
-  fastest=Number(localStorage.getItem('foxy-time-v6'))||Infinity
+  fastest=Number(localStorage.getItem('foxy-time-v7'))||Infinity
 }catch{}
 function formatTime(seconds){
   const total=Math.round(seconds)
@@ -79,8 +80,9 @@ function beginLevel(index){
     level=index
     scenery()
   }
-  $('#level').textContent='Level '+(level+1)
+  $('#level').textContent=level===5?'Finale':'Level '+(level+1)
   $('#intro').textContent=levels[level]
+  document.body.dataset.christmas=String(level===5)
   stageStart=distance
   stageEnd=distance+lengths[level]*unitsPerMetre
   stageTime=elapsed
@@ -102,7 +104,7 @@ function finish(outcome){
   if(outcome==='won')fastest=Math.min(fastest,elapsed)
   try{
     localStorage.setItem('foxy-distance-v6',best)
-    if(outcome==='won')localStorage.setItem('foxy-time-v6',fastest)
+    if(outcome==='won')localStorage.setItem('foxy-time-v7',fastest)
   }catch{}
   jump=duck=0
   if(outcome!=='over'){obstacles=[];hit=0}
@@ -212,7 +214,7 @@ function choosePile(){
 }
 function normalSpeed(){
   const progress=(distance-stageStart)/(stageEnd-stageStart)
-  return baseSpeeds[level]+[70,60,50,50,50][level]*progress
+  return baseSpeeds[level]+[70,60,50,50,50,50][level]*progress
 }
 function speedNow(){
   return normalSpeed()*(boost>0?1.2:1)
@@ -410,6 +412,7 @@ function obstacle(item,x){
     if(level===1)owl(x)
     else if(level===3)spider(ctx,x,y,time)
     else if(level===4)fairy(ctx,x,y,time)
+    else if(level===5)reindeer(ctx,x,y,time)
     else bird(ctx,x,y,time,level===2)
     return
   }
@@ -436,7 +439,7 @@ function particles(){
     const y=(H*b+time*(21+r*55))%H
     if(state==='won'||state==='complete'){
       oval(x,y,8,3,['#ffdb32','#fe688a','#70faee'][i%3],a+time*4)
-    }else if(level===2){
+    }else if(level===2||level===5){
       const snowY=(H*b+time*(48+r*84))%H
       oval(x,snowY,2+4*r,2+4*r,'#ffffffdd')
     }else if(level===3){
@@ -473,7 +476,7 @@ function particles(){
   })
 }
 function draw(){
-  woods(ctx,distance*scale)
+  woods(ctx,distance*scale,time)
   ctx.save();ctx.scale(scale,scale)
   particles()
   const idle=state==='ready'||state==='won'||state==='complete',x=W*(idle?(H>1250?.34:.27):.235)
@@ -481,7 +484,8 @@ function draw(){
     const size=Math.min(H>1250?1.82:1.56,W/700)
     drawFox(x,floor,size,true)
     const bx=x+size*(150+12*sin(time*1.9)),by=floor-size*(100+10*sin(time*2.4))
-    butterfly(bx,by,1,'#ffbc12')
+    if(state==='won')santa(ctx,W*.77,floor,Math.min(1.28,H/1060,W/920),time)
+    else butterfly(bx,by,1,'#ffbc12')
   }else{
     for(const item of obstacles)if(!item.high)obstacle(item,x+item.at-distance)
     if(!jump&&state!=='over')for(let i=0;i<6;i++){

@@ -1,4 +1,5 @@
-import {haunted} from './haunted.js?v=6'
+import {christmas} from './christmas.js?v=7'
+import {haunted} from './haunted.js?v=7'
 // Paint the woodland once at each screen size. The layers wrap as Fox runs.
 export function woodland(width,height,tree,level) {
   const layers=[]
@@ -8,7 +9,7 @@ export function woodland(width,height,tree,level) {
   let c, seed=1632
   const rand=()=> (seed=seed*16807%2147483647)/2147483647
   const pick=a=>a[Math.floor(rand()*a.length)]
-  function layer(speed,paint,wrap=true){
+  function layer(speed,paint,wrap=true,opacity=null){
     const canvas=document.createElement('canvas')
     canvas.width=width; canvas.height=height
     c=canvas.getContext('2d')
@@ -16,7 +17,7 @@ export function woodland(width,height,tree,level) {
     for(const dx of wrap?[-w,0,w]:[0]){
       c.save(); c.translate(dx,0);seed=1632;paint(c);c.restore()
     }
-    layers.push({canvas,speed})
+    layers.push({canvas,speed,opacity})
   }
   function shape(color,path){
     c.fillStyle=color;c.fill(new Path2D(path))
@@ -63,15 +64,21 @@ export function woodland(width,height,tree,level) {
     c.scale(1,900*width/(w*height))
     c.translate(0,-716)
   }
-  function draw(ctx,distance){
-    for(let {canvas,speed} of layers){
+  function draw(ctx,distance,time){
+    for(let {canvas,speed,opacity} of layers){
+      if(opacity)ctx.globalAlpha=opacity(time)
       let dx=Math.round(distance*speed)%width
       ctx.drawImage(canvas,-dx,0)
       if(dx)ctx.drawImage(canvas,width-dx,0)
+      if(opacity)ctx.globalAlpha=1
     }
   }
   // Release old backing buffers before drawing a new season on mobile.
   draw.dispose=()=>{for(const {canvas} of layers)canvas.width=0}
+  if(level===5){
+    christmas({layer,shape,oval,gradient,rand,w,trailScale})
+    return draw
+  }
   if(level===3){
     haunted({layer,shape,oval,gradient,rand,w,trailScale})
     return draw

@@ -63,3 +63,7 @@ body:is([data-state=won],[data-state=over]) main{top:14%}
 #fruit{white-space:nowrap}
 body[data-state=complete] #result{font-size:min(4.6vw,4.1vh)}
 body[data-state=won] #result{font-size:min(5.2vw,4.5vh)}
+body[data-christmas=true] #intro::before{content:"★  SPECIAL EDITION  ★";display:block;text-align:center;font-size:.39em;letter-spacing:.08em;color:#ffdd61}
+body[data-state=won] h1{color:#fffae0;-webkit-text-stroke-color:#981331;text-shadow:0 .09em #641729}
+body[data-state=won] #appleScore{background:#075143}
+body[data-state=won] #start{font-size:min(7.5vw,4.8vh)}

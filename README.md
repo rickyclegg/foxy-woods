@@ -9,8 +9,9 @@ Jump over fallen logs and duck under creatures. Hold a jump to clear wider piles
 3. **Frosty Pines · 410 m** — snow-covered pines and a swooping crow
 4. **Haunted Woods · 450 m** — ghosts, web-covered logs and a spider hanging from silk
 5. **Firefly Woods · 490 m** — glowing mushrooms, dancing fireflies and a fairy
+6. **Christmas Woods · 530 m** — twinkling lights and flying reindeer. Santa greets Fox at the finish.
 
-The top counter shows metres left in the level. Jump for three apples per stage. Each makes Fox 20% faster for 10 seconds, saving about two seconds on the way to the finish. The full course is 2,040 m. Try to beat your fastest finish.
+The top counter shows metres left in the level. Jump for three apples per stage. Each makes Fox 20% faster for 10 seconds, saving about two seconds on the way to the finish. The full course is 2,570 m. Try to beat your fastest finish.
 
 | Action | Mouse | Keyboard | Touch |
 | --- | --- | --- | --- |
