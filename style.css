@@ -30,7 +30,7 @@ button:focus-visible{outline:4px solid white;outline-offset:5px}
 h1,#result{margin:0;text-align:center;paint-order:stroke fill;stroke-linejoin:round;-webkit-text-stroke:.14em #59201b;text-shadow:0 .08em #59201b;font-weight:400}
 h1{font-size:min(14vw,13vh);animation:pop .4s}
 #result{font-size:min(6vw,4.5vh);margin:1vh 0}
-body:not([data-state=ready]) #logo,body[data-state=ready] :is(#score,h1,#result),body:not([data-state=running]) #pause,body[data-state=running] :is(main,#tips),button[hidden]{display:none}
+body:not([data-state=ready]) #logo,body[data-state=ready] :is(#score,h1,#result),body:not([data-state=running]) #pause,body:is([data-state=running],[data-state=walking]) :is(main,#tips),button[hidden]{display:none}
 @media(max-aspect-ratio:1/1){
  main{top:24%}#logo{width:95vw}#start{margin-top:4vh;font-size:8vw}
  #tips{gap:.6em;padding:.62em .8em;font-size:3.65vw}

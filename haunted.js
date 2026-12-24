@@ -139,14 +139,6 @@ export function haunted({layer,shape,oval,gradient,rand,w,trailScale}){
     c.fillRect(0,666,w,1200)
     for(let i=0;i<220;i++)oval(rand()*w,680+rand()*119,rand()**3*42+1,1+rand()*2,i%2?'#d4ffff49':'#2c184b51')
     for(let x=0;x<w;x+=26)oval(x,669,31,10+rand()*27,'#191431')
-    for(let x=30;x<w;x+=240+rand()*180){
-      c.save();c.translate(x,646)
-      c.fillStyle='#38464c';c.fillRect(-5,-38,10,16)
-      for(let j=-1;j<=1;j++)oval(j*18,0,20,27,j?'#cb4028':'#ed6429')
-      c.shadowBlur=8;c.shadowColor='#ffbe28'
-      shape('#fff06d','M-28 -17L-8 -6L-25 -3ZM28 -17L8 -6L25 -3ZM-25 3L-11 10L-6 6L3 12L9 6L13 10L26 3Q6 36 -25 3')
-      c.restore()
-    }
   })
   layer(1.22,c=>{
     trailScale()

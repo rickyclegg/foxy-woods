@@ -2,7 +2,7 @@
 
 [Play Foxy Woods](https://rickyclegg.github.io/foxy-woods/)
 
-Jump over fallen logs and duck under creatures. Hold a jump to clear wider piles. Finish each distance and press Start to continue with three fresh hearts. Pausing and level breaks stop the run clock.
+Jump over fallen logs and duck under creatures. Hold a jump to clear wider piles. Finish each distance and press Start to continue with three fresh hearts. The run clock stops during pauses and as soon as Fox finishes each stage, before the walk off screen.
 
 1. **Sunny Glade · 320 m** — wildflowers, butterflies and a blue jay
 2. **Golden Autumn · 370 m** — golden trees, swirling leaves and an owl
@@ -11,7 +11,7 @@ Jump over fallen logs and duck under creatures. Hold a jump to clear wider piles
 5. **Firefly Woods · 490 m** — glowing mushrooms, dancing fireflies and a fairy
 6. **Christmas Woods · 530 m** — twinkling lights and flying reindeer. Santa greets Fox at the finish.
 
-The top counter shows metres left in the level. Jump for three apples per stage. Each makes Fox 20% faster for 10 seconds, saving about two seconds on the way to the finish. The full course is 2,570 m. Try to beat your fastest finish.
+The top counter shows metres left in the level. Jump for three apples per stage. Each makes Fox 50% faster for 10 seconds, saving up to five seconds on the way to the finish. The full course is 2,570 m. Try to beat your fastest finish.
 
 | Action | Mouse | Keyboard | Touch |
 | --- | --- | --- | --- |

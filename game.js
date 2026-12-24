@@ -1,7 +1,7 @@
-import {reindeer,santa} from './christmas.js?v=7'
-import {woodland} from './woods.js?v=7'
-import {spider,webLog} from './haunted.js?v=7'
-import {bird,fairy} from './flyers.js?v=7'
+import {reindeer,santa} from './christmas.js?v=8'
+import {woodland} from './woods.js?v=8'
+import {spider,webLog} from './haunted.js?v=8'
+import {bird,fairy} from './flyers.js?v=8'
 const $=s=>document.querySelector(s)
 const canvas=$('canvas'), ctx=canvas.getContext('2d')
 const [fox,tree,log]=await Promise.all(['fox','tree','log'].map(async name=>{
@@ -15,6 +15,8 @@ const levels=['Sunny Glade','Golden Autumn','Frosty Pines','Haunted Woods','Fire
 const lengths=[320,370,410,450,490,530]
 const appleFractions=[.18,.46,.74]
 const unitsPerMetre=90
+const boostPercent=50
+let walkProgress=0
 let stageStart=0,stageEnd=0,stageTime=0,fastest=Infinity
 let scale,W,H,floor,woods,level=0
 function scenery(){
@@ -110,7 +112,19 @@ function finish(outcome){
   if(outcome!=='over'){obstacles=[];hit=0}
   setState(outcome)
 }
+// Only the animation advances after the finish line. The result excludes the walk.
+function walkOff(dt){
+  const duration=Math.min(3.1,(W*.765+190)/470)
+  walkProgress=Math.min(1,walkProgress+dt/duration)
+  phase+=dt*2*PI*2.1
+  if(jump){
+    jump+=dt
+    if(jump>=.99)jump=0
+  }
+  if(walkProgress===1)finish(level===levels.length-1?'won':'complete')
+}
 function start(){
+  if(state==='walking')return
   if(state==='complete'){
     beginLevel(level+1)
   }else if(state==='ready'||state==='won'||state==='over'){
@@ -217,7 +231,7 @@ function normalSpeed(){
   return baseSpeeds[level]+[70,60,50,50,50,50][level]*progress
 }
 function speedNow(){
-  return normalSpeed()*(boost>0?1.2:1)
+  return normalSpeed()*(boost>0?1+boostPercent/100:1)
 }
 function updateApple(dt){
   if(boost>0){
@@ -235,7 +249,7 @@ function updateApple(dt){
       boost=10
     }
   }
-  const text=boost?'Speed +20% · '+Math.ceil(boost)+'s':appleAt!==undefined&&appleAt-distance<W*.76?'Jump for the apple!':''
+  const text=boost?'Speed +'+boostPercent+'% · '+Math.ceil(boost)+'s':appleAt!==undefined&&appleAt-distance<W*.76?'Jump for the apple!':''
   if(text!==boostLabel.textContent){
     boostLabel.textContent=text
     boostLabel.hidden=!text
@@ -251,8 +265,9 @@ function step(dt){
   phase+=speed*dt/198*2*PI
   updateProgress()
   if(distance===stageEnd){
-    if(level===levels.length-1)finish('won')
-    else finish('complete')
+    walkProgress=duck=hit=boost=0
+    obstacles=[]
+    setState('walking')
     return
   }
   if(pointer){
@@ -276,7 +291,7 @@ function step(dt){
       next=pickup+1440
       continue
     }
-    if(next>stageEnd-650)break
+    if(next>stageEnd-Math.max(950,speed*1.3))break
     const high=logsLeft===0
     const pile=high?null:choosePile()
     const width=high?0:Math.max(...piles[pile].map(([offset])=>offset))
@@ -322,6 +337,11 @@ function drawFox(x,y,size,idle){
     if(duck){
       const offset=(back?0:64)+(far?9:0)
       part(3,93,103,back?1.17:-1.17,offset,1)
+      return
+    }
+    if(state==='walking'&&!jump){
+      const stride=phase+(back?PI:0)+(far?PI:0)
+      part(3,93,103,.59*sin(stride),(back?0:64)+(far?9:0),bob-6*Math.max(0,Math.cos(stride)))
       return
     }
     const swing=sin(phase+(back?PI:0)+(far?1.35:0))
@@ -479,14 +499,17 @@ function draw(){
   woods(ctx,distance*scale,time)
   ctx.save();ctx.scale(scale,scale)
   particles()
-  const idle=state==='ready'||state==='won'||state==='complete',x=W*(idle?(H>1250?.34:.27):.235)
-  if(idle){
+  const x=W*(state==='ready'?(H>1250?.34:.27):.235)
+  if(state==='ready'){
     const size=Math.min(H>1250?1.82:1.56,W/700)
     drawFox(x,floor,size,true)
     const bx=x+size*(150+12*sin(time*1.9)),by=floor-size*(100+10*sin(time*2.4))
-    if(state==='won')santa(ctx,W*.77,floor,Math.min(1.28,H/1060,W/920),time)
-    else butterfly(bx,by,1,'#ffbc12')
-  }else{
+    butterfly(bx,by,1,'#ffbc12')
+  }else if(state==='walking'){
+    drawFox(x+(W+190-x)*walkProgress,floor,1,false)
+  }else if(state==='won'){
+    santa(ctx,W*.77,floor,Math.min(1.28,H/1060,W/920),time)
+  }else if(state!=='complete'){
     for(const item of obstacles)if(!item.high)obstacle(item,x+item.at-distance)
     if(!jump&&state!=='over')for(let i=0;i<6;i++){
       const t=(phase*.13+i*.17)%1
@@ -510,6 +533,7 @@ function frame(now){
   last=now
   if(state!=='paused'){
     time+=dt
+    if(state==='walking')walkOff(dt)
     if(state==='over')hit=Math.max(0,hit-dt)
     while(dt>0&&state==='running'){
       const delta=Math.min(1/120,dt)

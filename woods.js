@@ -1,5 +1,5 @@
-import {christmas} from './christmas.js?v=7'
-import {haunted} from './haunted.js?v=7'
+import {christmas} from './christmas.js?v=8'
+import {haunted} from './haunted.js?v=8'
 // Paint the woodland once at each screen size. The layers wrap as Fox runs.
 export function woodland(width,height,tree,level) {
   const layers=[]
