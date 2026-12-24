@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Foxy Woods</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-state="ready">
+<canvas aria-label="Foxy Woods. Jump over logs and duck under hanging logs."></canvas>
+<main>
+<svg id="logo" viewBox="0 0 840 210" role="img" aria-label="Foxy Woods">
+ <defs>
+  <linearGradient id="icing" x2="0" y2="1"><stop stop-color="#fffefa"/><stop offset=".6" stop-color="#fff6cf"/><stop offset="1" stop-color="#ffdc7a"/></linearGradient>
+  <text id="name" x="420" y="155" text-anchor="middle" font-size="144" letter-spacing="-4" rotate="-9 -6 -5 -2 0 3 4 5 7 9" dy="0 -10 -8 -5 0 0 1 4 7 11">Foxy Woods</text>
+ </defs>
+ <g stroke-linejoin="round">
+ <use href="#name" y="10" stroke="#59201b" stroke-width="25"/>
+ <use href="#name" stroke="#69251a" stroke-width="23"/>
+ <use href="#name" y="6" fill="#ee8c32"/>
+ <use href="#name" fill="url(#icing)"/>
+ </g>
+</svg>
+<h1></h1>
+<p id="result"></p>
+<button id="start"><svg viewBox="0 0 32 32"><path fill="currentColor" d="M5 5Q5 0 10 2L29 13Q33 16 29 19L10 30Q5 32 5 27Z"/></svg><span>Play</span></button>
+</main>
+<div id="score"><span id="hearts"></span><span id="meters"></span></div>
+<div id="tools">
+<button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+<button id="full" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
+</div>
+<div id="tips">
+<span><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></svg><b>Click to jump</b></span>
+<i></i>
+<span><svg viewBox="0 0 24 24"><path d="M12 3v17M5 13l7 7 7-7"/></svg><b>Scroll to duck</b></span>
+</div>
+<script type="module" src="game.js"></script>
+</body>
+</html>

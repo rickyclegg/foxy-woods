@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3840" height="640" viewBox="0 0 960 160">
+ <defs>
+  <linearGradient id="fur" x2=".3" y2="1"><stop stop-color="#ffae27"/><stop offset=".5" stop-color="#fa6815"/><stop offset="1" stop-color="#c83b0a"/></linearGradient>
+  <linearGradient id="bib" x2="0" y2="1"><stop stop-color="#ffdf92"/><stop offset="1" stop-color="#ffad47"/></linearGradient>
+ </defs>
+ <g stroke-linejoin="round" stroke-linecap="round" stroke="#702716" stroke-width="3.2">
+ <!-- Brush, pivot at (122,105) -->
+ <path fill="url(#fur)" d="M126 100Q105 150 50 113L54 122Q15 104 15 66L10 72Q11 46 4 28Q21 40 48 39Q94 39 102 83L106 77Q109 96 126 100Z"/>
+ <path fill="#ffbf54" stroke="none" d="M7 32Q25 42 48 41Q71 40 86 56Q65 45 45 54L59 60Q33 60 39 90L30 84L35 101Q17 82 16 61L12 67Z"/>
+ <path stroke="none" fill="#ffda81" d="M10 36Q19 42 43 44Q22 45 22 63Z"/>
+ <path stroke="none" fill="#a73713" d="M47 96Q74 119 93 104L84 102Q107 104 109 94L123 101Q102 139 56 114L66 116Z"/>
+ <g transform="translate(240)">
+ <path fill="url(#fur)" d="M67 116Q56 75 93 70Q126 71 148 59L183 73Q181 130 142 124Q127 119 105 123Q83 138 67 116Z"/>
+ <path stroke="none" fill="url(#bib)" d="M91 115Q125 120 146 97L140 89L178 84Q178 108 166 116L166 121L160 119Q148 126 132 120Q102 119 91 115Z"/>
+ <path stroke="none" fill="#ffbb45" d="M68 88Q75 71 95 72Q118 74 133 68Q126 78 106 81L111 77Q78 79 68 88Z"/>
+ </g>
+ <g transform="translate(480)">
+ <path fill="url(#fur)" d="M169 47Q183 16 202 5Q211 20 207 59Z"/>
+ <path fill="#753020" d="M188 38L201 15L204 53Z"/>
+ <path fill="url(#fur)" d="M132 55Q119 37 124 5Q143 7 166 30Q205 20 211 63L231 69Q225 96 184 97Q147 101 120 78L130 77L118 65L131 66Z"/>
+ <path stroke="none" fill="#ffb343" d="M126 8Q147 14 165 32Q193 25 204 44Q183 30 161 41Q150 23 127 14Z"/>
+ <path fill="#843417" stroke="none" d="M138 54Q126 38 129 15Q148 22 157 41L147 39L150 44L141 42Z"/>
+ <path fill="#ed7836" stroke="none" d="M137 51L133 27L148 41L140 39L143 44Z"/>
+ <path fill="url(#bib)" stroke="none" d="M124 68Q150 77 163 67Q174 59 187 71Q193 77 201 70Q209 64 212 65L229 70Q221 94 184 95Q149 98 126 80L138 80Z"/>
+ <path fill="#542119" d="M216 66Q224 62 233 67Q235 72 226 77Q217 76 216 66Z"/>
+ <path stroke="#ffa55b" stroke-width="2" d="M221 67L226 67"/>
+ <path stroke-width="2.5" fill="none" d="M195 78Q201 85 213 79"/>
+ <path fill="#f88941" stroke="none" d="M153 72q11-6 19 0q-10 8-19 0"/>
+ <path fill="none" d="M165 45Q170 41 175 43"/>
+ </g>
+ <g transform="translate(720)">
+ <path fill="url(#fur)" d="M92 100Q109 105 105 118L102 136Q112 136 111 145Q110 151 88 148L81 116Q78 105 92 100Z"/>
+ <path stroke="none" fill="#642416" d="M84 124L91 129L94 123L102 126L101 137Q114 143 108 147L89 148Z"/>
+ <path stroke="#ac4f23" stroke-width="2" d="M104 141L107 143"/>
+ </g></g>
+</svg>
