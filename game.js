@@ -1,4 +1,5 @@
-import {woodland} from './woods.js?v=2'
+import {woodland} from './woods.js?v=4'
+import {bird,fairy} from './flyers.js?v=4'
 const $=s=>document.querySelector(s)
 const canvas=$('canvas'), ctx=canvas.getContext('2d')
 const [fox,tree,log]=await Promise.all(['fox','tree','log'].map(async name=>{
@@ -8,7 +9,7 @@ const [fox,tree,log]=await Promise.all(['fox','tree','log'].map(async name=>{
   return img
 }))
 const sin=Math.sin, PI=Math.PI
-const levels=['Sunny Glade','Golden Autumn','Firefly Woods']
+const levels=['Sunny Glade','Golden Autumn','Frosty Pines','Firefly Woods']
 const duration=60
 let scale,W,H,floor,woods,level=0
 function scenery(){
@@ -42,7 +43,7 @@ function setState(value){
   document.body.dataset.state=value
   $('h1').textContent=value==='paused'?'Paused':value==='won'?'You Win!':'Game Over'
   $('#start span').textContent=value==='paused'?'Resume':'Play Again'
-  $('#result').textContent=value==='won'?'All three woods complete!':meters()+' m  ·  Best '+Math.max(best,meters())+' m'
+  $('#result').textContent=value==='won'?'All four woods complete!':meters()+' m  ·  Best '+Math.max(best,meters())+' m'
   if(value==='complete'){
     $('h1').textContent='Level '+(level+1)+' Complete!'
     $('#result').textContent='Up next · '+levels[level+1]
@@ -167,9 +168,27 @@ if(matchMedia('(pointer:coarse)').matches){
   $('#tips span:last-child b').textContent='Swipe down to duck'
 }
 
+// Offsets are shared by drawing and collisions. Each pile costs at most one heart.
+const piles={
+  single:[[0,0]],
+  double:[[0,0],[110,0]],
+  triple:[[0,0],[110,0],[220,0]],
+  stack:[[0,0],[110,0],[55,60]]
+}
+function choosePile(){
+  const roll=Math.random()
+  if(level===0)return elapsed<10||roll<.74?'single':'double'
+  if(roll<.48)return 'single'
+  if(roll<.73)return 'double'
+  return level>=2&&roll<.88?'triple':'stack'
+}
+function speedNow(){
+  const progress=(elapsed-level*duration)/duration
+  return [445,525,595,655][level]+[70,60,50,50][level]*progress
+}
 const altitude=()=>195*sin(PI*jump/.99)
 function step(dt){
-  const old=meters(), speed=445+205*Math.min(elapsed/95,1)
+  const old=meters(), speed=speedNow()
   elapsed+=dt; distance+=speed*dt;phase+=speed*dt/198*2*PI
   if(meters()!==old)$('#meters').textContent=meters()+' m'
   updateClock()
@@ -194,15 +213,19 @@ function step(dt){
   // Positions are distances from Fox, independent of viewport resizing.
   while(next-distance<W){
     const high=logsLeft===0
-    obstacles.push({at:next,high})
+    const pile=high?null:choosePile()
+    const width=high?0:Math.max(...piles[pile].map(([offset])=>offset))
+    obstacles.push({at:next,high,pile,width})
     logsLeft=high?1+Math.floor(Math.random()*3):logsLeft-1
-    next+=1010+Math.random()*300
+    next+=width+1010+Math.random()*300
   }
-  while(obstacles.length&&obstacles[0].at-distance < -W*.3-130)obstacles.shift()
+  while(obstacles.length&&obstacles[0].at+obstacles[0].width-distance < -W*.3-140)obstacles.shift()
   for(const item of obstacles){
     const dx=item.at-distance
-    if(hit||item.passed||dx < -87||dx>99)continue
-    if(item.high?!duck:altitude()<64){
+    if(hit||item.passed||dx+item.width < -87||dx>99)continue
+    const collision=item.high ? !duck : piles[item.pile].some(([offset,rise])=>
+      dx+offset>=-87 && dx+offset<=99 && altitude()<64+rise)
+    if(collision){
       item.passed=true;hit=1.3;lives--;hud()
       if(!lives)finish('over')
     }
@@ -293,9 +316,21 @@ function owl(x){
   ctx.restore()
 }
 function obstacle(item,x){
-  oval(x,floor,69,9,item.high?'#9e392429':'#81221c77')
-  if(item.high)owl(x)
-  else ctx.drawImage(log,x-66,floor-78,132,85)
+  if(item.high){
+    oval(x,floor,69,9,'#32243a40')
+    // Later creatures swoop down on approach, settling before reaching Fox.
+    const approach=Math.max(0,Math.min(1,(x-W*.235-330)/400))
+    const y=floor-162-(level>=2?approach*approach*112:0)
+    if(level===1)owl(x)
+    else if(level===3)fairy(ctx,x,y,time)
+    else bird(ctx,x,y,time,level===2)
+    return
+  }
+  const size=item.width?116:132
+  oval(x+item.width/2,floor,68+item.width/2,9,'#81221c77')
+  for(const [offset,rise] of piles[item.pile]){
+    ctx.drawImage(log,x+offset-size/2,floor-78-rise,size,85)
+  }
 }
 function butterfly(x,y,size,color){
   ctx.save();ctx.translate(x,y);ctx.scale(size,size)
@@ -314,6 +349,9 @@ function particles(){
     if(state==='won'||state==='complete'){
       oval(x,y,8,3,['#ffdb32','#fe688a','#70faee'][i%3],a+time*4)
     }else if(level===2){
+      const snowY=(H*b+time*(48+r*84))%H
+      oval(x,snowY,2+4*r,2+4*r,'#ffffffdd')
+    }else if(level===3){
       const fy=H*b+34*sin(time*1.3+a*21)
       ctx.save()
       ctx.globalAlpha=.58+.42*sin(time*3+21*d)
