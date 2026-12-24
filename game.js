@@ -1,5 +1,6 @@
-import {woodland} from './woods.js?v=5'
-import {bird,fairy,bat} from './flyers.js?v=5'
+import {woodland} from './woods.js?v=6'
+import {spider,webLog} from './haunted.js?v=6'
+import {bird,fairy} from './flyers.js?v=6'
 const $=s=>document.querySelector(s)
 const canvas=$('canvas'), ctx=canvas.getContext('2d')
 const [fox,tree,log]=await Promise.all(['fox','tree','log'].map(async name=>{
@@ -9,8 +10,11 @@ const [fox,tree,log]=await Promise.all(['fox','tree','log'].map(async name=>{
   return img
 }))
 const sin=Math.sin, PI=Math.PI
-const levels=['Sunny Glade','Golden Autumn','Frosty Pines','Sunset Sands','Firefly Woods']
-const duration=60
+const levels=['Sunny Glade','Golden Autumn','Frosty Pines','Haunted Woods','Firefly Woods']
+const lengths=[320,370,410,450,490]
+const appleFractions=[.18,.46,.74]
+const unitsPerMetre=90
+let stageStart=0,stageEnd=0,stageTime=0,fastest=Infinity
 let scale,W,H,floor,woods,level=0
 function scenery(){
   woods?.dispose()
@@ -32,11 +36,18 @@ window.addEventListener('resize',()=>{
 })
 let state='ready',lives=3,distance=0,elapsed=0,time=0,jump=0,duck=0,hit=0,phase=0
 const baseSpeeds=[445,525,595,655,710]
-let appleAt=0,appleDue=0,apples=0,boost=0,bonusDistance=0
+let stageApples=0,applePositions=[],apples=0,boost=0
 const boostLabel=$('#boost')
 let obstacles=[],next=0,logsLeft=0,best=0
-try{best=Number(localStorage.getItem('foxy-best'))||0}catch{}
-const meters=()=>Math.floor(distance/90)
+try{
+  best=Number(localStorage.getItem('foxy-distance-v6'))||0
+  fastest=Number(localStorage.getItem('foxy-time-v6'))||Infinity
+}catch{}
+function formatTime(seconds){
+  const total=Math.round(seconds)
+  return Math.floor(total/60)+':'+String(total%60).padStart(2,'0')
+}
+const meters=()=>Math.floor(distance/unitsPerMetre)
 function hud(){
   $('#hearts').innerHTML=[0,1,2].map(i=>`<svg viewBox="0 0 32 30" opacity="${i<lives?1:.28}"><path fill="#ff4539" stroke="#ffb358" stroke-width="2" d="M16 28Q-6 12 5 4Q11 0 16 7Q21 0 27 4Q38 12 16 28Z"/><path d="M6 11Q6 7 10 7" fill="none" stroke="#fff5b2" stroke-width="3" stroke-linecap="round"/></svg>`).join('')
   $('#hearts').ariaLabel=lives+' hearts'
@@ -47,21 +58,21 @@ function setState(value){
   $('h1').textContent=value==='paused'?'Paused':value==='won'?'You Win!':'Game Over'
   $('#start span').textContent=value==='paused'?'Resume':'Play Again'
   $('#result').textContent='Score '+meters()+' m  ·  Best '+Math.max(best,meters())+' m'
-  const extra=meters()-Math.floor((distance-bonusDistance)/90)
-  $('#appleScore').textContent=apples+' / 5 apples · '+extra+' m from boosts'
+  if(value==='won')$('#result').textContent=meters()+' m in '+formatTime(elapsed)+' · Best '+formatTime(fastest)
+  $('#appleScore').textContent=apples+' / '+(levels.length*appleFractions.length)+' apples collected'
   if(value==='complete'){
     $('h1').textContent='Level '+(level+1)+' Complete!'
-    $('#result').textContent='Up next · '+levels[level+1]
+    $('#result').textContent=lengths[level]+' m in '+formatTime(elapsed-stageTime)+' · Next up, '+levels[level+1]
     $('#start span').textContent='Start Level '+(level+2)
   }
   releaseInput()
   document.activeElement.blur()
 }
-function updateClock(){
-  const seconds=Math.ceil((level+1)*duration-elapsed-1e-8)
-  const label=seconds===60?'1:00':'0:'+String(seconds).padStart(2,'0')
-  if($('#clock').textContent!==label)$('#clock').textContent=label
-  $('#intro').hidden=elapsed-level*duration>1.65
+function updateProgress(){
+  const remaining=Math.ceil((stageEnd-distance)/unitsPerMetre)
+  const label=remaining+' m left'
+  if($('#remaining').textContent!==label)$('#remaining').textContent=label
+  $('#intro').hidden=elapsed-stageTime>1.65
 }
 function beginLevel(index){
   if(level!==index){
@@ -70,20 +81,29 @@ function beginLevel(index){
   }
   $('#level').textContent='Level '+(level+1)
   $('#intro').textContent=levels[level]
-  updateClock()
+  stageStart=distance
+  stageEnd=distance+lengths[level]*unitsPerMetre
+  stageTime=elapsed
+  updateProgress()
   lives=3
   hud()
   obstacles=[]; jump=duck=hit=0
   boost=0
   boostLabel.hidden=true
-  appleAt=null
-  appleDue=distance+baseSpeeds[level]*(18+Math.random()*10)
+  boostLabel.textContent=''
+  applePositions=appleFractions.map(f=>stageStart+f*(stageEnd-stageStart))
+  $('#fruit').textContent='🍎 0/3'
+  stageApples=0
   logsLeft=Math.floor(Math.random()*3)
   next=distance+Math.min(W*.75,980)+(level?650:0)
 }
 function finish(outcome){
   best=Math.max(best,meters())
-  try{localStorage.setItem('foxy-best',best)}catch{}
+  if(outcome==='won')fastest=Math.min(fastest,elapsed)
+  try{
+    localStorage.setItem('foxy-distance-v6',best)
+    if(outcome==='won')localStorage.setItem('foxy-time-v6',fastest)
+  }catch{}
   jump=duck=0
   if(outcome!=='over'){obstacles=[];hit=0}
   setState(outcome)
@@ -92,9 +112,8 @@ function start(){
   if(state==='complete'){
     beginLevel(level+1)
   }else if(state==='ready'||state==='won'||state==='over'){
-    distance=elapsed=phase=apples=bonusDistance=0
+    distance=elapsed=phase=apples=0
     beginLevel(0)
-    $('#meters').textContent='0 m'
   }
   setState('running')
 }
@@ -192,7 +211,7 @@ function choosePile(){
   return level>=2&&roll<.88?'triple':'stack'
 }
 function normalSpeed(){
-  const progress=(elapsed-level*duration)/duration
+  const progress=(distance-stageStart)/(stageEnd-stageStart)
   return baseSpeeds[level]+[70,60,50,50,50][level]*progress
 }
 function speedNow(){
@@ -203,16 +222,18 @@ function updateApple(dt){
     boost=Math.max(0,boost-dt)
     if(boost<1e-8)boost=0
   }
-  if(appleAt!==null){
+  const appleAt=applePositions[0]
+  if(appleAt!==undefined){
     const dx=appleAt-distance
-    if(dx < -100)appleAt=null
+    if(dx < -100)applePositions.shift()
     else if(Math.abs(dx)<90&&altitude()>103){
       apples++
-      appleAt=null
+      applePositions.shift()
+      $('#fruit').textContent='🍎 '+(++stageApples)+'/3'
       boost=10
     }
   }
-  const text=boost?'Speed +20% · '+Math.ceil(boost)+'s':appleAt!==null&&appleAt-distance<W*.76?'Jump for the apple!':''
+  const text=boost?'Speed +20% · '+Math.ceil(boost)+'s':appleAt!==undefined&&appleAt-distance<W*.76?'Jump for the apple!':''
   if(text!==boostLabel.textContent){
     boostLabel.textContent=text
     boostLabel.hidden=!text
@@ -220,13 +241,14 @@ function updateApple(dt){
 }
 const altitude=()=>195*sin(PI*jump/.99)
 function step(dt){
-  dt=Math.min(dt,(level+1)*duration-elapsed)
-  const old=meters(), speed=speedNow()
-  if(boost>0)bonusDistance+=(speed-normalSpeed())*dt
-  elapsed+=dt; distance+=speed*dt;phase+=speed*dt/198*2*PI
-  if(meters()!==old)$('#meters').textContent=meters()+' m'
-  updateClock()
-  if(elapsed+1e-8>=(level+1)*duration){
+  const speed=speedNow()
+  dt=Math.min(dt,(stageEnd-distance)/speed)
+  elapsed+=dt
+  distance=Math.min(stageEnd,distance+speed*dt)
+  if(stageEnd-distance<1e-7)distance=stageEnd
+  phase+=speed*dt/198*2*PI
+  updateProgress()
+  if(distance===stageEnd){
     if(level===levels.length-1)finish('won')
     else finish('complete')
     return
@@ -246,13 +268,13 @@ function step(dt){
   duck=Math.max(0,duck-dt);hit=Math.max(0,hit-dt)
   // Positions are distances from Fox, independent of viewport resizing.
   while(next-distance<W){
-    // Reserve a whole gap in the sequence. Running underneath is always safe.
-    if(next>=appleDue){
-      appleAt=next
-      appleDue=Infinity
-      next+=1440
+    // Leave room for takeoff and landing, including a triple pile's full width.
+    const pickup=applePositions.find(at=>next>at-1620&&next<at+1440)
+    if(pickup!==undefined){
+      next=pickup+1440
       continue
     }
+    if(next>stageEnd-650)break
     const high=logsLeft===0
     const pile=high?null:choosePile()
     const width=high?0:Math.max(...piles[pile].map(([offset])=>offset))
@@ -386,7 +408,7 @@ function obstacle(item,x){
     const approach=Math.max(0,Math.min(1,(x-W*.235-330)/400))
     const y=floor-162-(level>=2?approach*approach*112:0)
     if(level===1)owl(x)
-    else if(level===3)bat(ctx,x,y,time)
+    else if(level===3)spider(ctx,x,y,time)
     else if(level===4)fairy(ctx,x,y,time)
     else bird(ctx,x,y,time,level===2)
     return
@@ -395,6 +417,7 @@ function obstacle(item,x){
   oval(x+item.width/2,floor,68+item.width/2,9,'#81221c77')
   for(const [offset,rise] of piles[item.pile]){
     ctx.drawImage(log,x+offset-size/2,floor-78-rise,size,85)
+    if(level===3)webLog(ctx,x+offset,floor-rise,size)
   }
 }
 function butterfly(x,y,size,color){
@@ -417,7 +440,18 @@ function particles(){
       const snowY=(H*b+time*(48+r*84))%H
       oval(x,snowY,2+4*r,2+4*r,'#ffffffdd')
     }else if(level===3){
-      oval(x,y,3+r*6,1+r*2,'#fff1a780')
+      if(i<5){
+        ctx.save()
+        ctx.translate(x,H*(.24+.32*b)+30*sin(time*1.7+a*10))
+        ctx.scale(.55+r*.6,.55+r*.6)
+        ctx.globalAlpha=.28+.16*sin(time+a*20)
+        ctx.fillStyle='#cafffb'
+        ctx.fill(new Path2D('M-31 40V-5C-31 -55 31 -55 31 -5L37 42L14 29L0 42L-16 29Z'))
+        for(const dx of [-12,12])oval(dx,-9,5,10,'#14092e')
+        oval(0,11,7,11,'#14092e')
+        ctx.restore()
+      }else if(i<15)oval(x,H*.68+48*sin(time*.6+b*15),120*r+50,12,'#cfffff0a')
+      else oval(x,y,2+2*r,2+2*r,'#afffea99')
     }else if(level===4){
       const fy=H*b+34*sin(time*1.3+a*21)
       ctx.save()
@@ -454,7 +488,7 @@ function draw(){
       const t=(phase*.13+i*.17)%1
       oval(x-49-90*t,floor-19*sin(t*PI),7*t,5*t,'rgba(255,239,158,'+(1-t)+')')
     }
-    if(appleAt!==null)drawApple(x+appleAt-distance)
+    for(const at of applePositions)if(at-distance<W)drawApple(x+at-distance)
     if(boost>0){
       for(let i=0;i<16;i++){
         const t=(time*2+i/16)%1

@@ -2,15 +2,15 @@
 
 [Play Foxy Woods](https://rickyclegg.github.io/foxy-woods/)
 
-Jump over fallen logs and duck under flying creatures. Watch for pairs, triples and stacked logs. Survive one minute in each of the five levels to win. Press Start after each level to continue with three fresh hearts. Hold a jump a little longer to stay in the air. Pausing stops the countdown.
+Jump over fallen logs and duck under creatures. Hold a jump to clear wider piles. Finish each distance and press Start to continue with three fresh hearts. Pausing and level breaks stop the run clock.
 
-1. **Sunny Glade** — wildflowers, butterflies and a blue jay
-2. **Golden Autumn** — golden trees, swirling leaves and an owl
-3. **Frosty Pines** — snow-covered pines and a swooping crow
-4. **Sunset Sands** — rolling dunes, flowering cacti and a bat
-5. **Firefly Woods** — glowing mushrooms, dancing fireflies and a fairy
+1. **Sunny Glade · 320 m** — wildflowers, butterflies and a blue jay
+2. **Golden Autumn · 370 m** — golden trees, swirling leaves and an owl
+3. **Frosty Pines · 410 m** — snow-covered pines and a swooping crow
+4. **Haunted Woods · 450 m** — ghosts, web-covered logs and a spider hanging from silk
+5. **Firefly Woods · 490 m** — glowing mushrooms, dancing fireflies and a fairy
 
-Jump for one apple per level to run 20% faster for 10 seconds. The total distance across all five levels is your score. Boost metres are included in that total, and your best score is saved on this device.
+The top counter shows metres left in the level. Jump for three apples per stage. Each makes Fox 20% faster for 10 seconds, saving about two seconds on the way to the finish. The full course is 2,040 m. Try to beat your fastest finish.
 
 | Action | Mouse | Keyboard | Touch |
 | --- | --- | --- | --- |
@@ -26,7 +26,7 @@ From the repository root run `python3 -m http.server 8000 --bind 127.0.0.1` and 
 
 Push the game to `main`. In GitHub Settings → Pages, choose **Deploy from a branch**, select **main** and **/(root)**, then save. The expected URL is [rickyclegg.github.io/foxy-woods/](https://rickyclegg.github.io/foxy-woods/). No build command is needed.
 
-The artwork and scripts load from relative paths. The best distance is stored locally in the browser. The game still works if storage is unavailable.
+The artwork and scripts load from relative paths. The best distance and fastest finish are stored locally in the browser. The game still works if storage is unavailable.
 
 ## Credits
 

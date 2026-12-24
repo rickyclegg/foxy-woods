@@ -1,4 +1,4 @@
-import {desert} from './desert.js?v=5'
+import {haunted} from './haunted.js?v=6'
 // Paint the woodland once at each screen size. The layers wrap as Fox runs.
 export function woodland(width,height,tree,level) {
   const layers=[]
@@ -73,7 +73,7 @@ export function woodland(width,height,tree,level) {
   // Release old backing buffers before drawing a new season on mobile.
   draw.dispose=()=>{for(const {canvas} of layers)canvas.width=0}
   if(level===3){
-    desert({layer,shape,oval,gradient,rand,w,trailScale})
+    haunted({layer,shape,oval,gradient,rand,w,trailScale})
     return draw
   }
 

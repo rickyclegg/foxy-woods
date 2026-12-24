@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Foxy Woods</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body data-state="ready">
-<canvas aria-label="Foxy Woods. Jump over logs, hold for a longer jump and duck under flying creatures. Jump for apples to boost your distance score."></canvas>
+<canvas aria-label="Foxy Woods. Jump over logs, hold for a longer jump and duck under creatures. Jump for apples to finish faster."></canvas>
 <main>
 <svg id="logo" viewBox="0 0 840 210" role="img" aria-label="Foxy Woods">
  <defs>
@@ -27,8 +27,8 @@
 <p id="appleScore"></p>
 <button id="start"><svg viewBox="0 0 32 32"><path fill="currentColor" d="M5 5Q5 0 10 2L29 13Q33 16 29 19L10 30Q5 32 5 27Z"/></svg><span>Play</span></button>
 </main>
-<div id="score"><span id="hearts"></span><span id="meters"></span></div>
-<div id="progress"><span id="level"></span><span id="clock"></span></div>
+<div id="score"><span id="hearts"></span><span id="fruit"></span></div>
+<div id="progress"><span id="level"></span><span id="remaining"></span></div>
 <div id="intro" role="status" hidden></div>
 <div id="boost" hidden></div>
 <div id="tools">
@@ -40,6 +40,6 @@
 <i></i><span>Hold to jump longer</span><i></i>
 <span><svg viewBox="0 0 24 24"><path d="M12 3v17M5 13l7 7 7-7"/></svg><b>Scroll to duck</b></span>
 </div>
-<script type="module" src="game.js?v=5"></script>
+<script type="module" src="game.js?v=6"></script>
 </body>
 </html>
