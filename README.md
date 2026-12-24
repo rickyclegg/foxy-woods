@@ -1,6 +1,12 @@
 # Foxy Woods
 
-Run through an autumn forest, jump over fallen logs and duck under hanging ones. Each bump costs a heart. Try to beat your best distance before you lose all three.
+[Play Foxy Woods](https://rickyclegg.github.io/foxy-woods/)
+
+Jump over fallen logs and duck under low branches. Survive one minute in each woodland to win. Your three hearts carry across all three levels. Pausing stops the countdown.
+
+1. **Sunny Glade** — wildflowers and butterflies
+2. **Golden Autumn** — golden trees and swirling leaves
+3. **Firefly Woods** — glowing mushrooms and dancing fireflies
 
 | Action | Mouse | Keyboard | Touch |
 | --- | --- | --- | --- |

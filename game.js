@@ -1,4 +1,4 @@
-import {woodland} from './woods.js'
+import {woodland} from './woods.js?v=2'
 const $=s=>document.querySelector(s)
 const canvas=$('canvas'), ctx=canvas.getContext('2d')
 const [fox,tree,log]=await Promise.all(['fox','tree','log'].map(async name=>{
@@ -8,14 +8,20 @@ const [fox,tree,log]=await Promise.all(['fox','tree','log'].map(async name=>{
   return img
 }))
 const sin=Math.sin, PI=Math.PI
-let scale,W,H,floor,woods
+const levels=['Sunny Glade','Golden Autumn','Firefly Woods']
+const duration=60
+let scale,W,H,floor,woods,level=0
+function scenery(){
+  woods?.dispose()
+  woods=woodland(canvas.width,canvas.height,tree,level)
+}
 function resize(){
   const ratio=Math.min(devicePixelRatio,2,2400/innerWidth,1800/innerHeight)
   canvas.width=Math.round(innerWidth*ratio)
   canvas.height=Math.round(innerHeight*ratio)
   scale=Math.min(canvas.height/900,canvas.width/1040)
   W=canvas.width/scale; H=canvas.height/scale; floor=H*.796
-  woods=woodland(canvas.width,canvas.height,tree)
+  scenery()
 }
 resize()
 let pending
@@ -34,15 +40,39 @@ function hud(){
 function setState(value){
   state=value
   document.body.dataset.state=value
-  $('h1').textContent=value==='paused'?'Paused':'Game Over'
+  $('h1').textContent=value==='paused'?'Paused':value==='won'?'You Win!':'Game Over'
   $('#start span').textContent=value==='paused'?'Resume':'Play Again'
-  $('#result').textContent=meters()+' m  ·  Best '+Math.max(best,meters())+' m'
+  $('#result').textContent=value==='won'?'All three woods complete!':meters()+' m  ·  Best '+Math.max(best,meters())+' m'
   document.activeElement.blur()
+}
+function updateClock(){
+  const seconds=Math.ceil((level+1)*duration-elapsed-1e-8)
+  const label=seconds===60?'1:00':'0:'+String(seconds).padStart(2,'0')
+  if($('#clock').textContent!==label)$('#clock').textContent=label
+  $('#intro').hidden=elapsed-level*duration>1.65
+}
+function beginLevel(index){
+  if(level!==index){
+    level=index
+    scenery()
+  }
+  $('#level').textContent='Level '+(level+1)
+  $('#intro').textContent=levels[level]
+  updateClock()
+  obstacles=[]; count=jump=duck=hit=0
+  next=distance+Math.min(W*.75,980)+(level?650:0)
+}
+function finish(outcome){
+  best=Math.max(best,meters())
+  try{localStorage.setItem('foxy-best',best)}catch{}
+  jump=duck=0
+  if(outcome==='won'){obstacles=[];hit=0}
+  setState(outcome)
 }
 function start(){
   if(state!=='paused'){
     lives=3;distance=elapsed=hit=duck=jump=phase=count=0
-    obstacles=[]; next=Math.min(W*.75,980);hud()
+    beginLevel(0);hud()
     $('#meters').textContent='0 m'
   }
   setState('running')
@@ -113,6 +143,12 @@ function step(dt){
   const old=meters(), speed=445+205*Math.min(elapsed/95,1)
   elapsed+=dt; distance+=speed*dt;phase+=speed*dt/198*2*PI
   if(meters()!==old)$('#meters').textContent=meters()+' m'
+  updateClock()
+  if(elapsed+1e-8>=(level+1)*duration){
+    if(level===levels.length-1)finish('won')
+    else beginLevel(level+1)
+    return
+  }
   if(jump){jump+=dt;if(jump>=.99)jump=0}
   duck=Math.max(0,duck-dt);hit=Math.max(0,hit-dt)
   // Positions are distances from Fox, independent of viewport resizing.
@@ -121,18 +157,13 @@ function step(dt){
     count++
     next+=1010+Math.random()*300
   }
-  while(obstacles[0].at-distance < -W*.3-130)obstacles.shift()
+  while(obstacles.length&&obstacles[0].at-distance < -W*.3-130)obstacles.shift()
   for(const item of obstacles){
     const dx=item.at-distance
     if(hit||item.passed||dx < -87||dx>99)continue
     if(item.high?!duck:altitude()<64){
       item.passed=true;hit=1.3;lives--;hud()
-      if(!lives){
-        best=Math.max(best,meters())
-        try{localStorage.setItem('foxy-best',best)}catch{}
-        jump=duck=0
-        setState('over')
-      }
+      if(!lives)finish('over')
     }
   }
 }
@@ -183,24 +214,65 @@ function drawFox(x,y,size,idle){
   }
   ctx.restore()
 }
-function obstacle(item,x){
-  const y=floor-(item.high?169:78)
-  if(item.high){
-    for(let dx of [-33,36]){
-      ctx.fillStyle='#683023';ctx.fillRect(x+dx-4,0,8,y+38)
-      ctx.fillStyle='#da8536';ctx.fillRect(x+dx-2,0,3,y+38)
-      for(let j=0;j<6;j++)oval(x+dx+(j%2?7:-7),y-j*14,12,5,j%2?'#a55b12':'#75901e',j%2?-.7:.7)
+// Anchor the branch tip just above the crouched fox, even on tall screens.
+function branch(x){
+  ctx.save()
+  ctx.translate(x,floor-100)
+  const top=100-floor-15
+  const bark=new Path2D(`M60 ${top} Q-59 ${top*.54} 22 -303
+    L-68 -380 L-117 -382 L-70 -365 L-24 -309 L25 -251
+    Q73 -143 -11 -78 L-57 -114 L-106 -123 L-61 -99 L-33 -60
+    Q-47 -28 -90 -12 Q-42 10 -5 -19 Q35 -42 55 -104
+    L111 -153 L132 -214 L96 -166 L75 -157 Q95 -249 60 -310
+    Q20 ${top*.64} 155 ${top}Z`)
+  ctx.lineWidth=6;ctx.lineJoin='round';ctx.strokeStyle='#401e28'
+  ctx.stroke(bark);ctx.fillStyle='#874021';ctx.fill(bark)
+  ctx.fillStyle='#bc622e'
+  ctx.fill(new Path2D(`M77 ${top} Q-46 ${top*.56} 46 -300 Q109 -89 -54 -15
+    Q60 -75 31 -287 Q-55 ${top*.56} 66 ${top}Z`))
+  ctx.fillStyle='#56202a'
+  ctx.fill(new Path2D('M54 -248 Q77 -154 22 -61 Q91 -145 54 -248 M-55 -14 Q5 -34 31 -87 Q6 -26 -55 -14'))
+  const colors=[['#3b802d','#94cf23'],['#ca4216','#ffac19'],['#307586','#5afbd0']][level]
+  for(const [u,v] of [[-78,-15],[-93,-120],[122,-207],[-106,-380],[35,-270]]){
+    for(let i=0;i<5;i++){
+      const angle=i*.87-3.1
+      oval(u+18*Math.cos(angle),v+18*sin(angle),25,10,colors[i%2],angle)
+      ctx.lineWidth=2;ctx.strokeStyle='#49301c';ctx.stroke()
     }
   }
+  ctx.restore()
+}
+function obstacle(item,x){
   oval(x,floor,69,9,item.high?'#9e392429':'#81221c77')
-  ctx.drawImage(log,x-66,y,132,85)
+  if(item.high)branch(x)
+  else ctx.drawImage(log,x-66,floor-78,132,85)
+}
+function butterfly(x,y,size,color){
+  ctx.save();ctx.translate(x,y);ctx.scale(size,size)
+  for(const side of [-1,1]){
+    oval(side*8,0,7+4*sin(time*15),14,'#542349',side*.7)
+    oval(side*8,-2,4+3*sin(time*15),10,color,side*.7)
+    oval(side*5,8,6,6,'#a53a64')
+  }
+  ctx.restore()
 }
 const leaves=Array.from({length:78},()=>[Math.random(),Math.random(),Math.random(),Math.random()])
 function particles(){
   leaves.forEach(([a,b,r,d],i)=>{
     const x=((a*W-distance*(.18+r*.63)-time*29+42*sin(time*d+b*10))%W+W)%W
     const y=(H*b+time*(21+r*55))%H
-    if(i>29)oval(x,y,1+r*2,1+r*2,'#fff9b5aa')
+    if(state==='won'){
+      oval(x,y,8,3,['#ffdb32','#fe688a','#70faee'][i%3],a+time*4)
+    }else if(level===2){
+      const fy=H*b+34*sin(time*1.3+a*21)
+      ctx.save()
+      ctx.globalAlpha=.58+.42*sin(time*3+21*d)
+      oval(x,fy,10*r+4,10*r+4,'#baff6533')
+      oval(x,fy,2+r*3,2+r*3,'#ffff95')
+      ctx.restore()
+    }else if(level===0&&i<6){
+      butterfly(x,H*(.2+.4*b)+45*sin(time*2+a*35),.6+r*.45,i%2?'#ff86b4':'#ffbc12')
+    }else if(level===0||i>29)oval(x,y,1+r*2,1+r*2,'#fff9b5aa')
     else{
       ctx.save();ctx.translate(x,y);ctx.rotate(time*(.7+d)+a*10)
       ctx.scale(.55+r,.24+Math.abs(sin(time*2+a*10)))
@@ -215,16 +287,12 @@ function draw(){
   woods(ctx,distance*scale)
   ctx.save();ctx.scale(scale,scale)
   particles()
-  const idle=state==='ready',x=W*(idle?(H>1250?.34:.27):.235)
+  const idle=state==='ready'||state==='won',x=W*(idle?(H>1250?.34:.27):.235)
   if(idle){
     const size=Math.min(H>1250?1.82:1.56,W/700)
     drawFox(x,floor,size,true)
     const bx=x+size*(150+12*sin(time*1.9)),by=floor-size*(100+10*sin(time*2.4))
-    for(const side of [-1,1]){
-      oval(bx+side*8,by,7+4*sin(time*15),14,'#743349',side*.7)
-      oval(bx+side*8,by-2,4+3*sin(time*15),10,'#ffbc12',side*.7)
-      oval(bx+side*5,by+8,6,6,'#a53a24')
-    }
+    butterfly(bx,by,1,'#ffbc12')
   }else{
     for(const item of obstacles)if(!item.high)obstacle(item,x+item.at-distance)
     if(!jump&&state!=='over')for(let i=0;i<6;i++){

@@ -1,6 +1,8 @@
 // Paint the woodland once at each screen size. The layers wrap as Fox runs.
-export function woodland(width,height,tree) {
+export function woodland(width,height,tree,level) {
   const layers=[]
+  const night=level===2
+  const palette=(sun,autumn,twilight)=>[sun,autumn,twilight][level]
   const w=Math.max(1040,width/height*900), h=900
   let c, seed=1632
   const rand=()=> (seed=seed*16807%2147483647)/2147483647
@@ -51,13 +53,18 @@ export function woodland(width,height,tree) {
     c.restore()
   }
   layer(0,()=>{
-    c.fillStyle=gradient(0,650,'#ffac48','#ffeaa1','#fff6bf','#ffce66');c.fillRect(0,0,w,h)
-    oval(.68*w,350,90,90*900*width/(w*height),'#fffde0')
-    for(let i=0;i<25;i++) oval(rand()*w,260+rand()*200,60+rand()*160,4+rand()*11,'#fffae388')
+    c.fillStyle=gradient(0,650,...palette(['#55cfe2','#93e4fa','#fffac8','#ffe592'],['#ffac48','#ffeaa1','#fff6bf','#ffce66'],['#19164e','#443584','#9861bd','#ff99af']));c.fillRect(0,0,w,h)
+    if(night){
+      for(let i=0;i<145;i++)oval(rand()*w,rand()*480,1+rand(),1.5,'#fffadd')
+      c.shadowColor='#92fbff';c.shadowBlur=42
+    }
+    oval(.59*w,325,90,90*900*width/(w*height),night?'#dcffff':'#fffde0')
+    c.shadowBlur=0
+    for(let i=0;i<25;i++) oval(rand()*w,260+rand()*200,60+rand()*160,4+rand()*11,palette('#fffae388','#fffae388','#ffbaff22'))
   },false)
   layer(.055,()=>{
     for(let j=0;j<3;j++){
-      let col=['#ffda80','#ffc060','#ef9748'][j]
+      let col=palette(['#ace5ab','#7ac698','#479e86'],['#ffda80','#ffc060','#ef9748'],['#9264bb','#644c9f','#503289'])[j]
       for(let x=0;x<w;x+=18+rand()*32){
         let y=420+Math.sin(x/w*12.56+j)*54+rand()*110+j*74
         c.save();c.translate(x,y);c.scale(.5+rand()*.55,1)
@@ -71,35 +78,35 @@ export function woodland(width,height,tree) {
     for(let x=0;x<w;x+=60+rand()*85){
       let y=120+rand()*200+Math.sin(x/w*6.28-1.6)*84
       c.save();c.translate(x,y);c.scale(rand()>.5?1:-1,1)
-      let col=pick(['#d66b3973','#e5863660','#f5953899'])
+      let col=pick(palette(['#37958273','#50916a60','#88b85799'],['#d66b3973','#e5863660','#f5953899'],['#34286699','#51377699','#63519999']))
       shape(col,'M-19 570Q-3 353 -12 209L-79 108L-9 184L-15 0H9L4 129L70 61L10 155L22 570Z')
       c.restore()
-      crown(x,y,80+rand()*70,['#ffb22e','#ffd149','#ffdf65'])
+      crown(x,y,80+rand()*70,palette(['#85c73e','#b7e851','#ddfa65'],['#ffb22e','#ffd149','#ffdf65'],['#443793','#7351bc','#b681ff']))
     }
   })
   layer(.32,()=>{
     for(let [u,y,r] of [[.16,174,260],[.26,72,233],[.39,-41,197],[.64,-90,224],[.78,88,214],[.86,171,231],[.98,65,205]]){
       c.save();c.globalAlpha=.69;c.translate(u*w,0);c.scale(u<.5?1:-1,1)
       c.drawImage(tree,-110,46,205,621);c.restore()
-      crown(u*w,y,r,['#ed7621','#ff9c1a','#ffd032'])
+      crown(u*w,y,r,palette(['#348344','#69b739','#c8e442'],['#ed7621','#ff9c1a','#ffd032'],['#282765','#47378e','#8860ce']))
     }
-    for(let x=0;x<w;x+=65)crown(x,649+rand()*50,67+rand()*64,pick([['#db5727','#f07d22','#ffaf25'],['#f0871a','#ffb721','#ffda4a']]))
+    for(let x=0;x<w;x+=65)crown(x,649+rand()*50,67+rand()*64,pick([palette(['#348351','#6dab38','#afe54c'],['#db5727','#f07d22','#ffaf25'],['#263777','#50469e','#8285f3']),palette(['#71aa23','#a2d737','#f1ff80'],['#f0871a','#ffb721','#ffda4a'],['#354893','#715ac2','#b99aff'])]))
   })
   layer(.56,()=>{
     for(let [u,y,s] of [[.045,716,1.14],[.968,729,1.07]]){
       c.save();c.translate(w*u,y);c.scale(u<.5?s:-s,s);c.drawImage(tree,-150,-749,409,750);c.restore()
     }
     for(let [u,y,r] of [[.19,-20,232],[.07,100,196],[.31,-85,168],[.76,-75,201],[.94,80,232],[.89,-48,247],[0,34,175]])
-      crown(u*w,y,r,['#ac3422','#df4716','#ff8a12'])
+      crown(u*w,y,r,palette(['#13533b','#258344','#8bc937'],['#ac3422','#df4716','#ff8a12'],['#141841','#292469','#6851a9']))
     for(let x=0;x<w;x+=59){
       let depth=(1+Math.cos(x/w*6.28))/2
-      crown(x,712-rand()*95*depth,60+rand()*75*depth,pick([['#852434','#b73524','#f46b19'],['#b53521','#d94e14','#ff921c']]))
+      crown(x,712-rand()*95*depth,60+rand()*75*depth,pick([palette(['#0c4943','#237739','#73b536'],['#852434','#b73524','#f46b19'],['#121947','#2a2d74','#755bca']),palette(['#176443','#489532','#95c947'],['#b53521','#d94e14','#ff921c'],['#19336a','#375298','#46bec8'])]))
     }
   })
   layer(0,()=>{
     for(let i=0;i<8;i++){
       let x=w*(.41+rand()*.36)
-      c.fillStyle=gradient(70,715,'#fffcd400','#fffda531','#fff8ba07')
+      c.fillStyle=gradient(70,715,...palette(['#fffcd400','#fffda531','#fff8ba07'],['#fffcd400','#fffda531','#fff8ba07'],['#cac8ff00','#cecaff22','#cecaff00']))
       c.beginPath();c.moveTo(x,40);c.lineTo(x+rand()*95,40);c.lineTo(x-205,730);c.lineTo(x-414,730);c.fill()
     }
   },false)
@@ -116,47 +123,59 @@ export function woodland(width,height,tree) {
   }
   function mushroom(x,y,s){
     c.save();c.translate(x,y);c.scale(s,s)
-    shape('#ffda88','M-10 0L-4 -31L5 -31L10 0Z')
+    if(level===0){
+      for(let k=0;k<6;k++){
+        const a=k*Math.PI/3
+        oval(12*Math.cos(a),-20+12*Math.sin(a),11,7,s<.8?'#ff81ad':'#fffdeb',a)
+      }
+      oval(0,-20,8,8,'#ffaf16')
+      c.restore();return
+    }
+    if(night){c.shadowColor='#45ffef';c.shadowBlur=22}
+    shape(night?'#beffff':'#ffda88','M-10 0L-4 -31L5 -31L10 0Z')
     oval(0,-27,24,6,'#99202a')
-    shape('#ff4317','M-25 -27Q-5 -73 25 -27Q0 -21 -25 -27')
+    shape(night?'#26edda':'#ff4317','M-25 -27Q-5 -73 25 -27Q0 -21 -25 -27')
     for(let [X,Y,R] of [[-11,-34,4],[0,-42,4],[9,-32,3]])oval(X,Y,R,R*.84,'#fff1ad')
     c.restore()
   }
   layer(1,()=>{
     trailScale()
-    c.fillStyle=gradient(672,868,'#f99127','#ffcb5e','#eca039','#c65822','#8c2b21');c.fillRect(0,675,w,900)
-    for(let i=0;i<w/4;i++)tuft(rand()*w,684,.32+rand()*.55,pick(['#ffac15','#ffcd31','#f88a0f']))
+    c.fillStyle=gradient(672,868,...palette(['#eca451','#ffdf8a','#c98b49','#8c5923','#694024'],['#f99127','#ffcb5e','#eca039','#c65822','#8c2b21'],['#6b5ab7','#ba9bee','#8267bc','#48367a','#291b50']));c.fillRect(0,675,w,900)
+    for(let i=0;i<w/4;i++)tuft(rand()*w,684,.32+rand()*.55,pick(palette(['#77bb1e','#b5e132','#569c23'],['#ffac15','#ffcd31','#f88a0f'],['#3f63b3','#46a9c4','#7058be'])))
     for(let i=0;i<25;i++){
       let x=rand()*w
-      oval(x,680,40,7,'#da6729')
-      if(i%6===0){mushroom(x,682,.9);mushroom(x+23,684,.56)}
-      else oval(x,674,14+rand()*16,6+rand()*7,'#c85830')
-      tuft(x-21,687,.6,'#ffac17')
+      oval(x,680,40,7,palette('#99722c','#da6729','#4f3b7e'))
+      if(i%(level===1?6:3)===0){mushroom(x,682,.9);mushroom(x+23,684,.56)}
+      else oval(x,674,14+rand()*16,6+rand()*7,palette('#b9804b','#c85830','#6f56a6'))
+      tuft(x-21,687,.6,palette('#8ebe24','#ffac17','#519cdf'))
     }
     for(let i=0;i<w/3;i++){
       let x=rand()*w,y=688+rand()*136
-      oval(x,y,2+rand()**4*51,1+rand()*2,pick(['#d6572140','#fff29380','#f4902255']))
-      if(rand()<.23)leaf(x,y,rand()+.45,rand()-.5,pick(['#eb5418','#ffde43','#bc3c20']))
+      oval(x,y,2+rand()**4*51,1+rand()*2,pick(palette(['#aa602140','#fff29380','#c7783255'],['#d6572140','#fff29380','#f4902255'],['#513d8540','#edcaff80','#b399fe55'])))
+      if(rand()<.23)leaf(x,y,rand()+.45,rand()-.5,pick(palette(['#94af18','#ffda43','#6b7920'],['#eb5418','#ffde43','#bc3c20'],['#42caca','#a6dcff','#5740ac'])))
     }
   })
   layer(1.24,()=>{
     trailScale()
-    c.fillStyle='#38182b';c.fillRect(0,895,w,700)
+    c.fillStyle=palette('#0c3029','#38182b','#0c1030');c.fillRect(0,895,w,700)
     for(let x=0;x<w;x+=48){
       let y=844+26*Math.sin(x/w*12.56-2)
-      oval(x,y+56,109,91,'#591f2b')
-      tuft(x,y-12,1+rand(),pick(['#9c2730','#bf3c1c']))
+      oval(x,y+56,109,91,palette('#134830','#591f2b','#161c44'))
+      tuft(x,y-12,1+rand(),pick(palette(['#387323','#609622'],['#9c2730','#bf3c1c'],['#244880','#2f6e8e'])))
       if(rand()<.18)mushroom(x,y-9,1.18)
-      for(let i=0;i<7;i++)leaf(x,y,3+rand()*4,rand()*3-3,pick(['#792133','#4b1b30','#ab2e25']))
-      oval(x,y+73,88,72,'#38182b')
-      tuft(x,y+19,1+rand(), '#38182b')
+      for(let i=0;i<7;i++)leaf(x,y,3+rand()*4,rand()*3-3,pick(palette(['#125237','#133f32','#278344'],['#792133','#4b1b30','#ab2e25'],['#192056','#141944','#353574'])))
+      oval(x,y+73,88,72,palette('#0c3029','#38182b','#0c1030'))
+      tuft(x,y+19,1+rand(), palette('#0c3029','#38182b','#0c1030'))
     }
   })
-  return (ctx,distance)=>{
+  function draw(ctx,distance){
     for(let {canvas,speed} of layers){
       let dx=Math.round(distance*speed)%width
       ctx.drawImage(canvas,-dx,0)
       if(dx)ctx.drawImage(canvas,width-dx,0)
     }
   }
+  // Release old backing buffers before drawing a new season on mobile.
+  draw.dispose=()=>{for(const {canvas} of layers)canvas.width=0}
+  return draw
 }

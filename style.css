@@ -36,3 +36,11 @@ body:not([data-state=ready]) #logo,body[data-state=ready] :is(#score,h1,#result)
  #tips{gap:.6em;padding:.62em .8em;font-size:3.65vw}
 }
 @media(max-height:480px){main{top:12%}#logo{width:113vh}#tips{bottom:2vh;padding:.3em 1em}}
+#progress,#intro{position:fixed;left:50%;transform:translateX(-50%);white-space:nowrap}
+#progress{top:max(env(safe-area-inset-top),3vmin);background:#361b27e6;border-radius:2em;padding:.43em 1em;border:2px solid #ffdc9566}
+#clock{color:#ffdc6c;display:inline-block;text-align:center;min-width:2.5em;margin-left:.6em}
+#intro{top:22%;font-size:min(10vw,10vh);-webkit-text-stroke:.12em #49202b;paint-order:stroke fill;text-shadow:0 .085em #49202b}
+body:not([data-state=running]) #intro,body[data-state=ready] #progress,body[data-state=won] #tips{display:none}
+@media(max-width:620px){
+ #progress{top:calc(max(env(safe-area-inset-top),3vmin) + 48px)}
+}
