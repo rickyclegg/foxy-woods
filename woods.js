@@ -1,8 +1,9 @@
+import {desert} from './desert.js?v=5'
 // Paint the woodland once at each screen size. The layers wrap as Fox runs.
 export function woodland(width,height,tree,level) {
   const layers=[]
-  const winter=level===2, night=level===3
-  const palette=(sun,autumn,snow,twilight)=>[sun,autumn,snow,twilight][level]
+  const winter=level===2, night=level===4
+  const palette=(sun,autumn,snow,twilight)=>[sun,autumn,snow,null,twilight][level]
   const w=Math.max(1040,width/height*900), h=900
   let c, seed=1632
   const rand=()=> (seed=seed*16807%2147483647)/2147483647
@@ -13,7 +14,7 @@ export function woodland(width,height,tree,level) {
     c=canvas.getContext('2d')
     c.scale(width/w,height/h)
     for(const dx of wrap?[-w,0,w]:[0]){
-      c.save(); c.translate(dx,0);seed=1632;paint();c.restore()
+      c.save(); c.translate(dx,0);seed=1632;paint(c);c.restore()
     }
     layers.push({canvas,speed})
   }
@@ -57,6 +58,25 @@ export function woodland(width,height,tree,level) {
     }
     c.restore()
   }
+  function trailScale(){
+    c.translate(0,716)
+    c.scale(1,900*width/(w*height))
+    c.translate(0,-716)
+  }
+  function draw(ctx,distance){
+    for(let {canvas,speed} of layers){
+      let dx=Math.round(distance*speed)%width
+      ctx.drawImage(canvas,-dx,0)
+      if(dx)ctx.drawImage(canvas,width-dx,0)
+    }
+  }
+  // Release old backing buffers before drawing a new season on mobile.
+  draw.dispose=()=>{for(const {canvas} of layers)canvas.width=0}
+  if(level===3){
+    desert({layer,shape,oval,gradient,rand,w,trailScale})
+    return draw
+  }
+
   layer(0,()=>{
     c.fillStyle=gradient(0,650,...palette(['#55cfe2','#93e4fa','#fffac8','#ffe592'],['#ffac48','#ffeaa1','#fff6bf','#ffce66'],['#427fbf','#91d8f7','#ffe6d8','#bfe9ff'],['#19164e','#443584','#9861bd','#ff99af']));c.fillRect(0,0,w,h)
     if(night){
@@ -136,12 +156,6 @@ export function woodland(width,height,tree,level) {
     shape(col,'M0 0Q-5 -22 -25 -31Q-11 -33 0 -20L-2 -45Q10 -36 8 -16Q16 -28 30 -26Q18 -21 12 0Z')
     c.restore()
   }
-  // Keep the trail and its plants in proportion on portrait screens.
-  function trailScale(){
-    c.translate(0,716)
-    c.scale(1,900*width/(w*height))
-    c.translate(0,-716)
-  }
   function mushroom(x,y,s){
     c.save();c.translate(x,y);c.scale(s,s)
     if(winter){
@@ -195,14 +209,5 @@ export function woodland(width,height,tree,level) {
       tuft(x,y+19,1+rand(), palette('#0c3029','#38182b','#18345d','#0c1030'))
     }
   })
-  function draw(ctx,distance){
-    for(let {canvas,speed} of layers){
-      let dx=Math.round(distance*speed)%width
-      ctx.drawImage(canvas,-dx,0)
-      if(dx)ctx.drawImage(canvas,width-dx,0)
-    }
-  }
-  // Release old backing buffers before drawing a new season on mobile.
-  draw.dispose=()=>{for(const {canvas} of layers)canvas.width=0}
   return draw
 }

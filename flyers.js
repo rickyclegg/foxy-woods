@@ -82,3 +82,32 @@ export function fairy(ctx,x,y,time){
   paint(ctx,'M-60 -61L-54 -50L-40 -50L-51 -40L-48 -27L-60 -34L-73 -27L-69 -41L-80 -50L-66 -50Z','#ffeb39','#fff9b3',3)
   ctx.restore()
 }
+
+export function bat(ctx,x,y,time){
+  ctx.save()
+  const flap=Math.sin(time*13)
+  ctx.translate(x,y+5*flap)
+  ctx.lineJoin='round'
+  const ink='#231434'
+  for(const side of [-1,1]){
+    ctx.save()
+    ctx.scale(side,1)
+    ctx.translate(17,0)
+    ctx.rotate(flap*.36)
+    paint(ctx,'M0 -10L50 -64Q105 -51 131 13Q89 -11 73 24Q43 4 32 40L0 26Z','#663880',ink,6)
+    paint(ctx,'M3 -6L50 -64L73 24L47 -43L32 40L39 -36Z','#35204f',ink,2)
+    ctx.restore()
+  }
+  disc(ctx,0,14,34,41,ink)
+  disc(ctx,0,20,24,28,'#a362b5')
+  paint(ctx,'M-36 -24L-42 -71Q-20 -65 -13 -39Q0 -43 13 -39Q20 -65 42 -71L36 -24Q55 23 0 26Q-55 23 -36 -24Z','#432350',ink)
+  for(const side of [-1,1]){
+    disc(ctx,side*30,-43,6,15,'#ff829d',side*.35)
+    disc(ctx,side*17,-10,11,12,'#ffd343')
+    disc(ctx,side*17-2,-10,6,8,ink)
+    disc(ctx,side*17-5,-14,3,3,'#fff')
+  }
+  paint(ctx,'M-15 6L-9 18L-5 7L6 7L10 18L15 6Z','#fff',ink,2)
+  disc(ctx,0,0,6,4,'#ff7999')
+  ctx.restore()
+}

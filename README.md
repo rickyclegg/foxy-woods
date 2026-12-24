@@ -2,12 +2,15 @@
 
 [Play Foxy Woods](https://rickyclegg.github.io/foxy-woods/)
 
-Jump over fallen logs and duck under flying creatures. Watch for pairs, triples and stacked logs. Survive one minute in each woodland to win. Press Start after each level to continue with three fresh hearts. Hold a jump a little longer to stay in the air. Pausing stops the countdown.
+Jump over fallen logs and duck under flying creatures. Watch for pairs, triples and stacked logs. Survive one minute in each of the five levels to win. Press Start after each level to continue with three fresh hearts. Hold a jump a little longer to stay in the air. Pausing stops the countdown.
 
 1. **Sunny Glade** — wildflowers, butterflies and a blue jay
 2. **Golden Autumn** — golden trees, swirling leaves and an owl
 3. **Frosty Pines** — snow-covered pines and a swooping crow
-4. **Firefly Woods** — glowing mushrooms, dancing fireflies and a fairy
+4. **Sunset Sands** — rolling dunes, flowering cacti and a bat
+5. **Firefly Woods** — glowing mushrooms, dancing fireflies and a fairy
+
+Jump for one apple per level to run 20% faster for 10 seconds. The total distance across all five levels is your score. Boost metres are included in that total, and your best score is saved on this device.
 
 | Action | Mouse | Keyboard | Touch |
 | --- | --- | --- | --- |

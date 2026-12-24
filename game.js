@@ -1,5 +1,5 @@
-import {woodland} from './woods.js?v=4'
-import {bird,fairy} from './flyers.js?v=4'
+import {woodland} from './woods.js?v=5'
+import {bird,fairy,bat} from './flyers.js?v=5'
 const $=s=>document.querySelector(s)
 const canvas=$('canvas'), ctx=canvas.getContext('2d')
 const [fox,tree,log]=await Promise.all(['fox','tree','log'].map(async name=>{
@@ -9,7 +9,7 @@ const [fox,tree,log]=await Promise.all(['fox','tree','log'].map(async name=>{
   return img
 }))
 const sin=Math.sin, PI=Math.PI
-const levels=['Sunny Glade','Golden Autumn','Frosty Pines','Firefly Woods']
+const levels=['Sunny Glade','Golden Autumn','Frosty Pines','Sunset Sands','Firefly Woods']
 const duration=60
 let scale,W,H,floor,woods,level=0
 function scenery(){
@@ -31,6 +31,9 @@ window.addEventListener('resize',()=>{
   pending=setTimeout(resize,100)
 })
 let state='ready',lives=3,distance=0,elapsed=0,time=0,jump=0,duck=0,hit=0,phase=0
+const baseSpeeds=[445,525,595,655,710]
+let appleAt=0,appleDue=0,apples=0,boost=0,bonusDistance=0
+const boostLabel=$('#boost')
 let obstacles=[],next=0,logsLeft=0,best=0
 try{best=Number(localStorage.getItem('foxy-best'))||0}catch{}
 const meters=()=>Math.floor(distance/90)
@@ -43,7 +46,9 @@ function setState(value){
   document.body.dataset.state=value
   $('h1').textContent=value==='paused'?'Paused':value==='won'?'You Win!':'Game Over'
   $('#start span').textContent=value==='paused'?'Resume':'Play Again'
-  $('#result').textContent=value==='won'?'All four woods complete!':meters()+' m  ·  Best '+Math.max(best,meters())+' m'
+  $('#result').textContent='Score '+meters()+' m  ·  Best '+Math.max(best,meters())+' m'
+  const extra=meters()-Math.floor((distance-bonusDistance)/90)
+  $('#appleScore').textContent=apples+' / 5 apples · '+extra+' m from boosts'
   if(value==='complete'){
     $('h1').textContent='Level '+(level+1)+' Complete!'
     $('#result').textContent='Up next · '+levels[level+1]
@@ -69,6 +74,10 @@ function beginLevel(index){
   lives=3
   hud()
   obstacles=[]; jump=duck=hit=0
+  boost=0
+  boostLabel.hidden=true
+  appleAt=null
+  appleDue=distance+baseSpeeds[level]*(18+Math.random()*10)
   logsLeft=Math.floor(Math.random()*3)
   next=distance+Math.min(W*.75,980)+(level?650:0)
 }
@@ -83,7 +92,7 @@ function start(){
   if(state==='complete'){
     beginLevel(level+1)
   }else if(state==='ready'||state==='won'||state==='over'){
-    distance=elapsed=phase=0
+    distance=elapsed=phase=apples=bonusDistance=0
     beginLevel(0)
     $('#meters').textContent='0 m'
   }
@@ -182,13 +191,38 @@ function choosePile(){
   if(roll<.73)return 'double'
   return level>=2&&roll<.88?'triple':'stack'
 }
-function speedNow(){
+function normalSpeed(){
   const progress=(elapsed-level*duration)/duration
-  return [445,525,595,655][level]+[70,60,50,50][level]*progress
+  return baseSpeeds[level]+[70,60,50,50,50][level]*progress
+}
+function speedNow(){
+  return normalSpeed()*(boost>0?1.2:1)
+}
+function updateApple(dt){
+  if(boost>0){
+    boost=Math.max(0,boost-dt)
+    if(boost<1e-8)boost=0
+  }
+  if(appleAt!==null){
+    const dx=appleAt-distance
+    if(dx < -100)appleAt=null
+    else if(Math.abs(dx)<90&&altitude()>103){
+      apples++
+      appleAt=null
+      boost=10
+    }
+  }
+  const text=boost?'Speed +20% · '+Math.ceil(boost)+'s':appleAt!==null&&appleAt-distance<W*.76?'Jump for the apple!':''
+  if(text!==boostLabel.textContent){
+    boostLabel.textContent=text
+    boostLabel.hidden=!text
+  }
 }
 const altitude=()=>195*sin(PI*jump/.99)
 function step(dt){
+  dt=Math.min(dt,(level+1)*duration-elapsed)
   const old=meters(), speed=speedNow()
+  if(boost>0)bonusDistance+=(speed-normalSpeed())*dt
   elapsed+=dt; distance+=speed*dt;phase+=speed*dt/198*2*PI
   if(meters()!==old)$('#meters').textContent=meters()+' m'
   updateClock()
@@ -212,13 +246,21 @@ function step(dt){
   duck=Math.max(0,duck-dt);hit=Math.max(0,hit-dt)
   // Positions are distances from Fox, independent of viewport resizing.
   while(next-distance<W){
+    // Reserve a whole gap in the sequence. Running underneath is always safe.
+    if(next>=appleDue){
+      appleAt=next
+      appleDue=Infinity
+      next+=1440
+      continue
+    }
     const high=logsLeft===0
     const pile=high?null:choosePile()
     const width=high?0:Math.max(...piles[pile].map(([offset])=>offset))
     obstacles.push({at:next,high,pile,width})
     logsLeft=high?1+Math.floor(Math.random()*3):logsLeft-1
-    next+=width+1010+Math.random()*300
+    next+=width+Math.max(1010,speed*1.4)+Math.random()*300
   }
+  updateApple(dt)
   while(obstacles.length&&obstacles[0].at+obstacles[0].width-distance < -W*.3-140)obstacles.shift()
   for(const item of obstacles){
     const dx=item.at-distance
@@ -315,6 +357,28 @@ function owl(x){
   plumage('M-8 1Q0 -7 8 1L0 13Z','#ffb11e')
   ctx.restore()
 }
+function drawApple(x){
+  ctx.save()
+  ctx.translate(x,floor-220+8*sin(time*4))
+  ctx.lineJoin='round'
+  ctx.lineWidth=6
+  ctx.strokeStyle='#692038'
+  ctx.shadowColor='#ffdc33'
+  ctx.shadowBlur=22
+  oval(0,0,62+4*sin(time*6),62+4*sin(time*6),'#ffeb7680')
+  ctx.shadowBlur=0
+  ctx.stroke(new Path2D('M0 -19Q-2 -44 13 -57'))
+  const leaf=new Path2D('M1 -39Q-31 -33 -35 -61Q-4 -65 1 -39')
+  ctx.fillStyle='#94ef30';ctx.stroke(leaf);ctx.fill(leaf)
+  const fruit=new Path2D('M0 -27C-58 -58 -56 14 -28 37Q-16 49 0 40Q16 49 28 37C56 14 58 -58 0 -27')
+  ctx.fillStyle='#ff2e34';ctx.stroke(fruit);ctx.fill(fruit)
+  oval(-24,-11,6,12,'#fff4cb',.45)
+  for(let i=0;i<5;i++){
+    const a=time+i*PI*.4
+    oval(68*sin(a),68*Math.cos(a),4,8,'#fffaad',a)
+  }
+  ctx.restore()
+}
 function obstacle(item,x){
   if(item.high){
     oval(x,floor,69,9,'#32243a40')
@@ -322,7 +386,8 @@ function obstacle(item,x){
     const approach=Math.max(0,Math.min(1,(x-W*.235-330)/400))
     const y=floor-162-(level>=2?approach*approach*112:0)
     if(level===1)owl(x)
-    else if(level===3)fairy(ctx,x,y,time)
+    else if(level===3)bat(ctx,x,y,time)
+    else if(level===4)fairy(ctx,x,y,time)
     else bird(ctx,x,y,time,level===2)
     return
   }
@@ -352,6 +417,8 @@ function particles(){
       const snowY=(H*b+time*(48+r*84))%H
       oval(x,snowY,2+4*r,2+4*r,'#ffffffdd')
     }else if(level===3){
+      oval(x,y,3+r*6,1+r*2,'#fff1a780')
+    }else if(level===4){
       const fy=H*b+34*sin(time*1.3+a*21)
       ctx.save()
       ctx.globalAlpha=.58+.42*sin(time*3+21*d)
@@ -386,6 +453,13 @@ function draw(){
     if(!jump&&state!=='over')for(let i=0;i<6;i++){
       const t=(phase*.13+i*.17)%1
       oval(x-49-90*t,floor-19*sin(t*PI),7*t,5*t,'rgba(255,239,158,'+(1-t)+')')
+    }
+    if(appleAt!==null)drawApple(x+appleAt-distance)
+    if(boost>0){
+      for(let i=0;i<16;i++){
+        const t=(time*2+i/16)%1
+        oval(x-70-190*t,floor-altitude()-70+31*sin(i*15),28*t,4*(1-t),'#fff472')
+      }
     }
     drawFox(x,floor,1,false)
     for(const item of obstacles)if(item.high)obstacle(item,x+item.at-distance)
