@@ -30,7 +30,7 @@ window.addEventListener('resize',()=>{
   pending=setTimeout(resize,100)
 })
 let state='ready',lives=3,distance=0,elapsed=0,time=0,jump=0,duck=0,hit=0,phase=0
-let obstacles=[],next=0,count=0,best=0
+let obstacles=[],next=0,logsLeft=0,best=0
 try{best=Number(localStorage.getItem('foxy-best'))||0}catch{}
 const meters=()=>Math.floor(distance/90)
 function hud(){
@@ -43,6 +43,12 @@ function setState(value){
   $('h1').textContent=value==='paused'?'Paused':value==='won'?'You Win!':'Game Over'
   $('#start span').textContent=value==='paused'?'Resume':'Play Again'
   $('#result').textContent=value==='won'?'All three woods complete!':meters()+' m  ·  Best '+Math.max(best,meters())+' m'
+  if(value==='complete'){
+    $('h1').textContent='Level '+(level+1)+' Complete!'
+    $('#result').textContent='Up next · '+levels[level+1]
+    $('#start span').textContent='Start Level '+(level+2)
+  }
+  releaseInput()
   document.activeElement.blur()
 }
 function updateClock(){
@@ -59,20 +65,25 @@ function beginLevel(index){
   $('#level').textContent='Level '+(level+1)
   $('#intro').textContent=levels[level]
   updateClock()
-  obstacles=[]; count=jump=duck=hit=0
+  lives=3
+  hud()
+  obstacles=[]; jump=duck=hit=0
+  logsLeft=Math.floor(Math.random()*3)
   next=distance+Math.min(W*.75,980)+(level?650:0)
 }
 function finish(outcome){
   best=Math.max(best,meters())
   try{localStorage.setItem('foxy-best',best)}catch{}
   jump=duck=0
-  if(outcome==='won'){obstacles=[];hit=0}
+  if(outcome!=='over'){obstacles=[];hit=0}
   setState(outcome)
 }
 function start(){
-  if(state!=='paused'){
-    lives=3;distance=elapsed=hit=duck=jump=phase=count=0
-    beginLevel(0);hud()
+  if(state==='complete'){
+    beginLevel(level+1)
+  }else if(state==='ready'||state==='won'||state==='over'){
+    distance=elapsed=phase=0
+    beginLevel(0)
     $('#meters').textContent='0 m'
   }
   setState('running')
@@ -93,8 +104,17 @@ full.onclick=()=>{
   else (root.requestFullscreen||root.webkitRequestFullscreen).call(root)
   full.blur()
 }
-function leap(){
-  if(state==='running'&&!jump&&hit<.88){jump=.001;duck=0}
+let held=null, pointer=null
+function releaseInput(){
+  held=pointer=null
+}
+window.addEventListener('blur',releaseInput)
+function leap(source){
+  if(state==='running'&&!jump&&hit<.88){
+    jump=.001
+    duck=0
+    held=source
+  }
 }
 function crouch(){
   if(state==='running'&&!jump&&hit<.88)duck=.88
@@ -105,34 +125,43 @@ window.addEventListener('keydown',e=>{
   if(e.target.tagName==='BUTTON'&&['Space','Enter'].includes(e.code))return
   if(['Space','ArrowUp','Enter'].includes(e.code)){
     e.preventDefault()
-    if(state==='running')leap()
+    if(state==='running')leap(e.code)
     else start()
   }
   if(e.code==='ArrowDown'){e.preventDefault();crouch()}
 })
+window.addEventListener('keyup',e=>{
+  if(held===e.code)held=null
+})
 canvas.addEventListener('wheel',e=>{
   if(!e.ctrlKey&&e.deltaY>0){e.preventDefault();crouch()}
 },{passive:false})
-let touch=null
+// Give swipes a short head start. A stationary finger takes off before release.
 canvas.onpointerdown=e=>{
-  if(!e.isPrimary||e.button!==0)return
-  if(e.pointerType==='mouse')leap()
-  else{
-    canvas.setPointerCapture(e.pointerId)
-    touch=e.clientY
+  if(!e.isPrimary||e.button!==0||state!=='running')return
+  canvas.setPointerCapture(e.pointerId)
+  pointer={id:e.pointerId,y:e.clientY,age:0,pending:e.pointerType!=='mouse'}
+  if(!pointer.pending)leap(pointer.id)
+}
+function swipe(e){
+  if(pointer?.id!==e.pointerId||e.pointerType==='mouse')return
+  if(pointer.age<.24&&e.clientY-pointer.y>22){
+    if(held===pointer.id)jump=0
+    releaseInput()
+    crouch()
   }
 }
-canvas.onpointermove=e=>{
-  if(e.isPrimary&&touch!==null&&e.clientY-touch>22){touch=null;crouch()}
-}
+canvas.onpointermove=swipe
 canvas.onpointerup=e=>{
-  if(e.isPrimary&&touch!==null){
-    if(e.clientY-touch>22)crouch()
-    else leap()
-    touch=null
-  }
+  swipe(e)
+  if(pointer?.id!==e.pointerId)return
+  if(pointer.pending)leap(null)
+  if(held===pointer.id)held=null
+  pointer=null
 }
-canvas.onpointercancel=()=>touch=null
+canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+  if(pointer?.id===e.pointerId)releaseInput()
+}
 if(matchMedia('(pointer:coarse)').matches){
   $('#tips b').textContent='Tap to jump'
   $('#tips span:last-child b').textContent='Swipe down to duck'
@@ -146,15 +175,27 @@ function step(dt){
   updateClock()
   if(elapsed+1e-8>=(level+1)*duration){
     if(level===levels.length-1)finish('won')
-    else beginLevel(level+1)
+    else finish('complete')
     return
   }
-  if(jump){jump+=dt;if(jump>=.99)jump=0}
+  if(pointer){
+    pointer.age+=dt
+    if(pointer.pending&&pointer.age>=.09){
+      pointer.pending=false
+      leap(pointer.id)
+    }
+  }
+  if(jump){
+    // Stretch the ascent near the apex by up to 0.16 seconds.
+    jump+=dt*(held!=null&&jump>.16&&jump<.48 ? 2/3 : 1)
+    if(jump>=.99){jump=0;held=null}
+  }
   duck=Math.max(0,duck-dt);hit=Math.max(0,hit-dt)
   // Positions are distances from Fox, independent of viewport resizing.
   while(next-distance<W){
-    obstacles.push({at:next,high:count===1||(count>1&&Math.random()<.48)})
-    count++
+    const high=logsLeft===0
+    obstacles.push({at:next,high})
+    logsLeft=high?1+Math.floor(Math.random()*3):logsLeft-1
     next+=1010+Math.random()*300
   }
   while(obstacles.length&&obstacles[0].at-distance < -W*.3-130)obstacles.shift()
@@ -214,37 +255,46 @@ function drawFox(x,y,size,idle){
   }
   ctx.restore()
 }
-// Anchor the branch tip just above the crouched fox, even on tall screens.
-function branch(x){
+// Keep the owl's body at head height. The wing tips are decorative.
+function owl(x){
+  const flap=sin(time*10)
   ctx.save()
-  ctx.translate(x,floor-100)
-  const top=100-floor-15
-  const bark=new Path2D(`M60 ${top} Q-59 ${top*.54} 22 -303
-    L-68 -380 L-117 -382 L-70 -365 L-24 -309 L25 -251
-    Q73 -143 -11 -78 L-57 -114 L-106 -123 L-61 -99 L-33 -60
-    Q-47 -28 -90 -12 Q-42 10 -5 -19 Q35 -42 55 -104
-    L111 -153 L132 -214 L96 -166 L75 -157 Q95 -249 60 -310
-    Q20 ${top*.64} 155 ${top}Z`)
-  ctx.lineWidth=6;ctx.lineJoin='round';ctx.strokeStyle='#401e28'
-  ctx.stroke(bark);ctx.fillStyle='#874021';ctx.fill(bark)
-  ctx.fillStyle='#bc622e'
-  ctx.fill(new Path2D(`M77 ${top} Q-46 ${top*.56} 46 -300 Q109 -89 -54 -15
-    Q60 -75 31 -287 Q-55 ${top*.56} 66 ${top}Z`))
-  ctx.fillStyle='#56202a'
-  ctx.fill(new Path2D('M54 -248 Q77 -154 22 -61 Q91 -145 54 -248 M-55 -14 Q5 -34 31 -87 Q6 -26 -55 -14'))
-  const colors=[['#3b802d','#94cf23'],['#ca4216','#ffac19'],['#307586','#5afbd0']][level]
-  for(const [u,v] of [[-78,-15],[-93,-120],[122,-207],[-106,-380],[35,-270]]){
-    for(let i=0;i<5;i++){
-      const angle=i*.87-3.1
-      oval(u+18*Math.cos(angle),v+18*sin(angle),25,10,colors[i%2],angle)
-      ctx.lineWidth=2;ctx.strokeStyle='#49301c';ctx.stroke()
-    }
+  ctx.translate(x,floor-162+4*flap)
+  ctx.lineJoin='round'
+  ctx.strokeStyle='#321b34'
+  ctx.lineWidth=5
+  function plumage(path,color){
+    const shape=new Path2D(path)
+    ctx.fillStyle=color
+    ctx.fill(shape);ctx.stroke(shape)
   }
+  for(const side of [-1,1]){
+    ctx.save()
+    ctx.scale(side,1)
+    ctx.translate(31,1)
+    ctx.rotate(-.32+.61*flap)
+    plumage('M-8 -10Q23 -40 83 -35Q80 -18 57 -12L72 -12Q67 2 46 6L56 9Q44 26 0 22Z','#734260')
+    plumage('M-6 -9Q13 -37 56 -29Q53 -18 38 -13L45 -10Q39 0 24 1L30 6Q15 15 -3 15Z','#b36659')
+    ctx.restore()
+    oval(side*16,50,10,7,'#ffaf23')
+    ctx.stroke()
+  }
+  plumage('M-48 -17Q-52 57 0 51Q52 57 48 -17Z','#8f4650')
+  oval(0,24,32,24,'#ffe5a1')
+  for(const u of [-14,0,14])oval(u,32,4,6,'#cf7a44',u*.036)
+  plumage('M-49 -64Q-29 -55 -17 -55Q0 -61 17 -55Q29 -55 49 -64L44 -37Q65 22 0 24Q-65 22 -44 -37Z','#904450')
+  for(const side of [-1,1]){
+    oval(side*21,-13,25,27,'#fff1c8')
+    oval(side*20,-14,17,18,'#ee9a22')
+    oval(side*20-3,-14,12,14,'#301b33')
+    oval(side*20-7,-20,4,4,'#fff')
+  }
+  plumage('M-8 1Q0 -7 8 1L0 13Z','#ffb11e')
   ctx.restore()
 }
 function obstacle(item,x){
   oval(x,floor,69,9,item.high?'#9e392429':'#81221c77')
-  if(item.high)branch(x)
+  if(item.high)owl(x)
   else ctx.drawImage(log,x-66,floor-78,132,85)
 }
 function butterfly(x,y,size,color){
@@ -261,7 +311,7 @@ function particles(){
   leaves.forEach(([a,b,r,d],i)=>{
     const x=((a*W-distance*(.18+r*.63)-time*29+42*sin(time*d+b*10))%W+W)%W
     const y=(H*b+time*(21+r*55))%H
-    if(state==='won'){
+    if(state==='won'||state==='complete'){
       oval(x,y,8,3,['#ffdb32','#fe688a','#70faee'][i%3],a+time*4)
     }else if(level===2){
       const fy=H*b+34*sin(time*1.3+a*21)
@@ -287,7 +337,7 @@ function draw(){
   woods(ctx,distance*scale)
   ctx.save();ctx.scale(scale,scale)
   particles()
-  const idle=state==='ready'||state==='won',x=W*(idle?(H>1250?.34:.27):.235)
+  const idle=state==='ready'||state==='won'||state==='complete',x=W*(idle?(H>1250?.34:.27):.235)
   if(idle){
     const size=Math.min(H>1250?1.82:1.56,W/700)
     drawFox(x,floor,size,true)

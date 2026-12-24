@@ -2,7 +2,7 @@
 
 [Play Foxy Woods](https://rickyclegg.github.io/foxy-woods/)
 
-Jump over fallen logs and duck under low branches. Survive one minute in each woodland to win. Your three hearts carry across all three levels. Pausing stops the countdown.
+Jump over fallen logs and duck under low-flying owls. Survive one minute in each woodland to win. Press Start after each level to continue with three fresh hearts. Hold a jump a little longer to stay in the air. Pausing stops the countdown.
 
 1. **Sunny Glade** — wildflowers and butterflies
 2. **Golden Autumn** — golden trees and swirling leaves
